@@ -9,7 +9,11 @@ const docTemplate = `{
     "info": {
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
-        "contact": {},
+        "contact": {
+            "name": "API Support",
+            "url": "http://localhost:8080/swagger/index.html",
+            "email": "support@calendar.com"
+        },
         "version": "{{.Version}}"
     },
     "host": "{{.Host}}",
@@ -17,9 +21,10 @@ const docTemplate = `{
     "paths": {
         "/create_event": {
             "post": {
-                "description": "Создаёт новое событие для пользователя",
+                "description": "Creates a new calendar event for specified user",
                 "consumes": [
-                    "application/json"
+                    "application/json",
+                    "application/x-www-form-urlencoded"
                 ],
                 "produces": [
                     "application/json"
@@ -27,35 +32,35 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "Создать событие",
+                "summary": "Create new event",
                 "parameters": [
                     {
-                        "description": "Событие",
+                        "description": "Event details",
                         "name": "event",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/service.EventInput"
+                            "$ref": "#/definitions/models.CreateEventRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Event created successfully",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
@@ -63,9 +68,10 @@ const docTemplate = `{
         },
         "/delete_event": {
             "post": {
-                "description": "Удаляет событие пользователя по дате",
+                "description": "Deletes an existing calendar event by ID or by user_id and date",
                 "consumes": [
-                    "application/json"
+                    "application/json",
+                    "application/x-www-form-urlencoded"
                 ],
                 "produces": [
                     "application/json"
@@ -73,44 +79,35 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "Удалить событие",
+                "summary": "Delete event",
                 "parameters": [
                     {
-                        "description": "Параметры удаления",
+                        "description": "Event deletion parameters",
                         "name": "event",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/service.DeleteEventInput"
+                            "$ref": "#/definitions/models.DeleteEventRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Event deleted successfully",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Service unavailable",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
@@ -118,7 +115,7 @@ const docTemplate = `{
         },
         "/events_for_day": {
             "get": {
-                "description": "Получить все события пользователя за указанный день",
+                "description": "Returns all events for specified user on given day",
                 "consumes": [
                     "application/json"
                 ],
@@ -128,18 +125,18 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "События на день",
+                "summary": "Get daily events",
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "ID пользователя",
+                        "description": "User ID",
                         "name": "user_id",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Дата в формате YYYY-MM-DD",
+                        "description": "Date in YYYY-MM-DD format",
                         "name": "date",
                         "in": "query",
                         "required": true
@@ -147,21 +144,36 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "List of events",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/storage.Event"
-                            }
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/models.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "result": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/models.Event"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
@@ -169,7 +181,7 @@ const docTemplate = `{
         },
         "/events_for_month": {
             "get": {
-                "description": "Получить все события пользователя на 30 дней начиная с указанной даты",
+                "description": "Returns all events for specified user in month containing given date",
                 "consumes": [
                     "application/json"
                 ],
@@ -179,18 +191,18 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "События на месяц",
+                "summary": "Get monthly events",
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "ID пользователя",
+                        "description": "User ID",
                         "name": "user_id",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Дата в формате YYYY-MM-DD",
+                        "description": "Start date in YYYY-MM-DD format",
                         "name": "date",
                         "in": "query",
                         "required": true
@@ -198,21 +210,36 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "List of events",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/storage.Event"
-                            }
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/models.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "result": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/models.Event"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
@@ -220,7 +247,7 @@ const docTemplate = `{
         },
         "/events_for_week": {
             "get": {
-                "description": "Получить все события пользователя на 7 дней начиная с указанной даты",
+                "description": "Returns all events for specified user in week containing given date",
                 "consumes": [
                     "application/json"
                 ],
@@ -230,18 +257,18 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "События на неделю",
+                "summary": "Get weekly events",
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "ID пользователя",
+                        "description": "User ID",
                         "name": "user_id",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Дата в формате YYYY-MM-DD",
+                        "description": "Start date in YYYY-MM-DD format",
                         "name": "date",
                         "in": "query",
                         "required": true
@@ -249,29 +276,44 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "List of events",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/storage.Event"
-                            }
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/models.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "result": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/models.Event"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
             }
         },
-        "/update_event": {
-            "post": {
-                "description": "Обновляет существующее событие пользователя",
+        "/health": {
+            "get": {
+                "description": "Returns current notifications (health check endpoint)",
                 "consumes": [
                     "application/json"
                 ],
@@ -279,46 +321,62 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
+                    "health"
+                ],
+                "summary": "Get health status",
+                "responses": {
+                    "200": {
+                        "description": "Notification list",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/update_event": {
+            "post": {
+                "description": "Updates an existing calendar event",
+                "consumes": [
+                    "application/json",
+                    "application/x-www-form-urlencoded"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
                     "events"
                 ],
-                "summary": "Обновить событие",
+                "summary": "Update existing event",
                 "parameters": [
                     {
-                        "description": "Событие",
+                        "description": "Updated event details",
                         "name": "event",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/service.EventInput"
+                            "$ref": "#/definitions/models.UpdateEventRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Event updated successfully",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "Invalid request parameters",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "Service unavailable",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.Response"
                         }
                     }
                 }
@@ -326,50 +384,11 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "service.DeleteEventInput": {
-            "type": "object",
-            "required": [
-                "date",
-                "user_id"
-            ],
-            "properties": {
-                "date": {
-                    "description": "YYYY-MM-DD",
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "service.EventInput": {
-            "type": "object",
-            "required": [
-                "date",
-                "event",
-                "title",
-                "user_id"
-            ],
-            "properties": {
-                "date": {
-                    "description": "YYYY-MM-DD",
-                    "type": "string"
-                },
-                "event": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "storage.Event": {
+        "models.CreateEventRequest": {
             "type": "object",
             "properties": {
                 "date": {
+                    "description": "YYYY-MM-DD format",
                     "type": "string"
                 },
                 "text": {
@@ -378,12 +397,91 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
-                "userID": {
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.DeleteEventRequest": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "YYYY-MM-DD format (optional if ID provided)",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.Event": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.Response": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "result": {}
+            }
+        },
+        "models.UpdateEventRequest": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "YYYY-MM-DD format",
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "user_id": {
                     "type": "integer"
                 }
             }
         }
-    }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    },
+    "tags": [
+        {
+            "description": "Операции с событиями календаря",
+            "name": "events"
+        },
+        {
+            "description": "Проверка состояния сервиса",
+            "name": "health"
+        }
+    ]
 }`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
@@ -393,7 +491,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "Calendar Events API",
-	Description:      "HTTP API для управления событиями календаря",
+	Description:      "HTTP API для управления событиями календаря с поддержкой уведомлений",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

@@ -13,6 +13,7 @@ RUN go mod download
 
 # Копируем исходный код
 COPY . .
+COPY migrations ./migrations
 
 # Собираем приложение
 RUN CGO_ENABLED=0 GOOS=linux go build -o /calendar-app ./cmd/main.go
@@ -25,6 +26,7 @@ RUN apk --no-cache add ca-certificates
 
 # Копируем бинарник из builder
 COPY --from=builder /calendar-app /calendar-app
+COPY --from=builder /app/migrations /migrations
 COPY config.yaml /config.yaml
 
 # Создаем директорию для логов

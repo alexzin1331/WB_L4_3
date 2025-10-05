@@ -1,10 +1,11 @@
 package service
 
 import (
-	"github.com/gin-gonic/gin"
 	"log"
 	"strconv"
 	"time"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -42,7 +43,11 @@ func RequestLoggerMiddleware() gin.HandlerFunc {
 		if path == "" {
 			path = c.Request.URL.Path
 		}
-		log.Printf("%s %s %s", method, path, start.Format(time.RFC3339))
+		if logger, ok := c.MustGet("asyncLogger").(*AsyncLogger); ok && logger != nil {
+			logger.Log(method + " " + path + " " + start.Format(time.RFC3339))
+		} else {
+			log.Printf("%s %s %s", method, path, start.Format(time.RFC3339))
+		}
 
 		// counter increase
 		httpRequests.WithLabelValues(method, path).Inc()
@@ -66,8 +71,12 @@ func RequestLoggerToFileMiddleware() gin.HandlerFunc {
 			path = c.Request.URL.Path
 		}
 
-		// Логирование в stdout
-		log.Printf("%s %s started", method, path)
+		// Логирование в stdout (async preferred)
+		if logger, ok := c.MustGet("asyncLogger").(*AsyncLogger); ok && logger != nil {
+			logger.Log(method + " " + path + " started")
+		} else {
+			log.Printf("%s %s started", method, path)
+		}
 
 		// Логирование в файл
 		logFile.WriteString(time.Now().Format(time.RFC3339) + " " +
@@ -83,9 +92,13 @@ func RequestLoggerToFileMiddleware() gin.HandlerFunc {
 		duration := time.Since(start)
 		status := c.Writer.Status()
 
-		// Логирование в stdout
-		log.Printf("%s %s completed in %v with status %d",
-			method, path, duration, status)
+		// Логирование в stdout (async preferred)
+		if logger, ok := c.MustGet("asyncLogger").(*AsyncLogger); ok && logger != nil {
+			logger.Log(method + " " + path + " completed in " + duration.String() + " with status " + strconv.Itoa(status))
+		} else {
+			log.Printf("%s %s completed in %v with status %d",
+				method, path, duration, status)
+		}
 
 		// Логирование в файл
 		logFile.WriteString(time.Now().Format(time.RFC3339) + " " +

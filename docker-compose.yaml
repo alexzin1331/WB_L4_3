@@ -1,10 +1,28 @@
+version: "3.9"
+
 services:
+  db:
+    image: postgres:15
+    container_name: postgres-db2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: eventdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
   calendar-app:
     build: .
     ports:
       - "8080:8080"
     volumes:
       - /var/log/calendar:/var/log/calendar
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://postgres:password@db:5432/eventdb?sslmode=disable
 
   prometheus:
     image: prom/prometheus
@@ -41,3 +59,4 @@ services:
 volumes:
   grafana-storage:
   loki-data:
+  db_data:

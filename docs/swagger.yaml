@@ -1,48 +1,65 @@
 basePath: /
 definitions:
-  service.DeleteEventInput:
+  models.CreateEventRequest:
     properties:
       date:
-        description: YYYY-MM-DD
-        type: string
-      user_id:
-        type: integer
-    required:
-    - date
-    - user_id
-    type: object
-  service.EventInput:
-    properties:
-      date:
-        description: YYYY-MM-DD
-        type: string
-      event:
-        type: string
-      title:
-        type: string
-      user_id:
-        type: integer
-    required:
-    - date
-    - event
-    - title
-    - user_id
-    type: object
-  storage.Event:
-    properties:
-      date:
+        description: YYYY-MM-DD format
         type: string
       text:
         type: string
       title:
         type: string
-      userID:
+      user_id:
+        type: integer
+    type: object
+  models.DeleteEventRequest:
+    properties:
+      date:
+        description: YYYY-MM-DD format (optional if ID provided)
+        type: string
+      id:
+        type: integer
+      user_id:
+        type: integer
+    type: object
+  models.Event:
+    properties:
+      date:
+        type: string
+      id:
+        type: integer
+      text:
+        type: string
+      title:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  models.Response:
+    properties:
+      error:
+        type: string
+      result: {}
+    type: object
+  models.UpdateEventRequest:
+    properties:
+      date:
+        description: YYYY-MM-DD format
+        type: string
+      text:
+        type: string
+      title:
+        type: string
+      user_id:
         type: integer
     type: object
 host: localhost:8080
 info:
-  contact: {}
-  description: HTTP API для управления событиями календаря
+  contact:
+    email: support@calendar.com
+    name: API Support
+    url: http://localhost:8080/swagger/index.html
+  description: HTTP API для управления событиями календаря с поддержкой уведомлений
   title: Calendar Events API
   version: "1.0"
 paths:
@@ -50,80 +67,76 @@ paths:
     post:
       consumes:
       - application/json
-      description: Создаёт новое событие для пользователя
+      - application/x-www-form-urlencoded
+      description: Creates a new calendar event for specified user
       parameters:
-      - description: Событие
+      - description: Event details
         in: body
         name: event
         required: true
         schema:
-          $ref: '#/definitions/service.EventInput'
+          $ref: '#/definitions/models.CreateEventRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Event created successfully
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.Response'
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Создать событие
+            $ref: '#/definitions/models.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.Response'
+      summary: Create new event
       tags:
       - events
   /delete_event:
     post:
       consumes:
       - application/json
-      description: Удаляет событие пользователя по дате
+      - application/x-www-form-urlencoded
+      description: Deletes an existing calendar event by ID or by user_id and date
       parameters:
-      - description: Параметры удаления
+      - description: Event deletion parameters
         in: body
         name: event
         required: true
         schema:
-          $ref: '#/definitions/service.DeleteEventInput'
+          $ref: '#/definitions/models.DeleteEventRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Event deleted successfully
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.Response'
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.Response'
         "503":
-          description: Service Unavailable
+          description: Service unavailable
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Удалить событие
+            $ref: '#/definitions/models.Response'
+      summary: Delete event
       tags:
       - events
   /events_for_day:
     get:
       consumes:
       - application/json
-      description: Получить все события пользователя за указанный день
+      description: Returns all events for specified user on given day
       parameters:
-      - description: ID пользователя
+      - description: User ID
         in: query
         name: user_id
         required: true
         type: integer
-      - description: Дата в формате YYYY-MM-DD
+      - description: Date in YYYY-MM-DD format
         in: query
         name: date
         required: true
@@ -132,33 +145,40 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: List of events
           schema:
-            items:
-              $ref: '#/definitions/storage.Event'
-            type: array
+            allOf:
+            - $ref: '#/definitions/models.Response'
+            - properties:
+                result:
+                  items:
+                    $ref: '#/definitions/models.Event'
+                  type: array
+              type: object
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: События на день
+            $ref: '#/definitions/models.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.Response'
+      summary: Get daily events
       tags:
       - events
   /events_for_month:
     get:
       consumes:
       - application/json
-      description: Получить все события пользователя на 30 дней начиная с указанной
-        даты
+      description: Returns all events for specified user in month containing given
+        date
       parameters:
-      - description: ID пользователя
+      - description: User ID
         in: query
         name: user_id
         required: true
         type: integer
-      - description: Дата в формате YYYY-MM-DD
+      - description: Start date in YYYY-MM-DD format
         in: query
         name: date
         required: true
@@ -167,33 +187,40 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: List of events
           schema:
-            items:
-              $ref: '#/definitions/storage.Event'
-            type: array
+            allOf:
+            - $ref: '#/definitions/models.Response'
+            - properties:
+                result:
+                  items:
+                    $ref: '#/definitions/models.Event'
+                  type: array
+              type: object
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: События на месяц
+            $ref: '#/definitions/models.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.Response'
+      summary: Get monthly events
       tags:
       - events
   /events_for_week:
     get:
       consumes:
       - application/json
-      description: Получить все события пользователя на 7 дней начиная с указанной
-        даты
+      description: Returns all events for specified user in week containing given
+        date
       parameters:
-      - description: ID пользователя
+      - description: User ID
         in: query
         name: user_id
         required: true
         type: integer
-      - description: Дата в формате YYYY-MM-DD
+      - description: Start date in YYYY-MM-DD format
         in: query
         name: date
         required: true
@@ -202,56 +229,84 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: List of events
           schema:
-            items:
-              $ref: '#/definitions/storage.Event'
-            type: array
+            allOf:
+            - $ref: '#/definitions/models.Response'
+            - properties:
+                result:
+                  items:
+                    $ref: '#/definitions/models.Event'
+                  type: array
+              type: object
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: События на неделю
+            $ref: '#/definitions/models.Response'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.Response'
+      summary: Get weekly events
       tags:
       - events
-  /update_event:
-    post:
+  /health:
+    get:
       consumes:
       - application/json
-      description: Обновляет существующее событие пользователя
-      parameters:
-      - description: Событие
-        in: body
-        name: event
-        required: true
-        schema:
-          $ref: '#/definitions/service.EventInput'
+      description: Returns current notifications (health check endpoint)
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Notification list
           schema:
-            additionalProperties:
-              type: string
+            additionalProperties: true
             type: object
+      summary: Get health status
+      tags:
+      - health
+  /update_event:
+    post:
+      consumes:
+      - application/json
+      - application/x-www-form-urlencoded
+      description: Updates an existing calendar event
+      parameters:
+      - description: Updated event details
+        in: body
+        name: event
+        required: true
+        schema:
+          $ref: '#/definitions/models.UpdateEventRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event updated successfully
+          schema:
+            $ref: '#/definitions/models.Response'
         "400":
-          description: Bad Request
+          description: Invalid request parameters
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.Response'
         "503":
-          description: Service Unavailable
+          description: Service unavailable
           schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Обновить событие
+            $ref: '#/definitions/models.Response'
+      summary: Update existing event
       tags:
       - events
 schemes:
 - http
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"
+tags:
+- description: Операции с событиями календаря
+  name: events
+- description: Проверка состояния сервиса
+  name: health
